@@ -15,6 +15,76 @@ const server=http.createServer((req,res)=>{
     res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'}).end(data);
   });
 });
+async function checkMenu(browser,base){
+  const page=await browser.newPage({viewport:{width:390,height:780}});
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.addInitScript(()=>{window.print=()=>{};});
+  await page.goto(base+'/menu/index.html');
+  await page.locator('#start').fill('2026-12-28');
+  await page.locator('#generate').click();
+  assert.equal(await page.locator('#dayButtons button').count(),7);
+  await page.locator('[data-show-day="6"]').click();
+  assert.match(await page.locator('#result .day h3').textContent(),/7-й день.*3 января/);
+  const categories=await page.locator('#shoppingContent .shopping-category').allTextContents();
+  assert.ok(categories.includes('Овощи/фрукты'));
+  const checkbox=page.locator('#shoppingContent input').first();
+  await checkbox.check();
+  await page.locator('[data-show-day="0"]').click();
+  assert.equal(await checkbox.isChecked(),true);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+  const save=async(selector)=>{
+    const [download]=await Promise.all([page.waitForEvent('download'),page.locator(selector).click()]);
+    return fs.readFileSync(await download.path(),'utf8');
+  };
+  const json=await save('#exportMenu');
+  const original=JSON.parse(json);
+  assert.equal(original.plan.length,7);
+  await page.locator('#menuFile').setInputFiles({
+    name:'menu.json',mimeType:'application/json',buffer:Buffer.from(json)
+  });
+  await page.waitForFunction(()=>document.querySelector('#menuStatus').textContent.includes('из JSON загружено'));
+  await page.locator('#menuFile').setInputFiles({
+    name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{"plan":[]}')
+  });
+  await page.waitForFunction(()=>document.querySelector('#menuStatus').textContent.includes('Не удалось загрузить'));
+  assert.deepEqual(JSON.parse(await save('#exportMenu')),original);
+  assert.match(await save('[data-shopping-format="csv"]'),/"Категория";"Продукт"/);
+  assert.match(await save('[data-shopping-format="md"]'),/## Овощи\/фрукты/);
+  assert.match(await save('[data-shopping-format="html"]'),/<table[^>]*>/);
+  await page.locator('#shareShopping').click();
+  for(const id of ['shareWhatsapp','shareTelegram']){
+    const url=new URL(await page.locator('#'+id).getAttribute('href'));
+    assert.match(url.searchParams.get('text'),/Овощи\/фрукты\n•/);
+  }
+  await page.locator('#printShopping').click();
+  assert.equal(await page.locator('#menuPrint table').count(),1);
+  await page.pdf({preferCSSPageSize:true});
+  await page.locator('[data-print-day="6"]').check();
+  await page.locator('#print').click();
+  assert.equal(await page.locator('#menuPrint .menu-sheet').count(),2);
+  assert.equal(await page.locator('#menuPrint .menu-meal-tile').count(),6);
+  await page.emulateMedia({media:'print'});
+  assert.equal(await page.locator('.wadi-support').isVisible(),false);
+  const pdf=(await page.pdf({preferCSSPageSize:true})).toString('latin1');
+  assert.equal([...pdf.matchAll(/\/Type\s*\/Page\b/g)].length,2);
+  const [,width,height]=pdf.match(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/);
+  assert.ok(Number(width)>Number(height));
+  await page.emulateMedia({media:'screen'});
+  await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+  await page.locator('#meals').selectOption('2');
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('#generate').click();
+  await page.locator('#selectAllDays').click();
+  await page.locator('#print').click();
+  assert.equal(await page.locator('#menuPrint .menu-meal-tile').count(),14);
+  await page.emulateMedia({media:'print'});
+  const week=(await page.pdf({preferCSSPageSize:true})).toString('latin1');
+  assert.equal([...week.matchAll(/\/Type\s*\/Page\b/g)].length,7);
+  assert.deepEqual(errors,[]);
+  await page.close();
+  console.log('Меню, покупки и печать — OK');
+}
 async function main(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const candidates=[process.env.BROWSER_PATH,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe','/usr/bin/chromium','/usr/bin/google-chrome'];
@@ -132,6 +202,7 @@ async function main(){
       await page.close();
       console.log(name+' — OK');
     }
+    await checkMenu(browser,base);
   }finally{await browser.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());

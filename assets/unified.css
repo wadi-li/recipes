@@ -126,3 +126,25 @@ body>header .hero{justify-content:center;flex-wrap:wrap}
     padding-inline:max(.75rem,calc((100% - 72rem)/2))!important
   }
 }
+
+.recipe-category-bar{padding-inline:18px}
+.recipe-nutrition-panel th[scope="row"]{font-weight:400}
+
+/* На планшете и ПК состав и пищевая ценность образуют одну строку. */
+@media screen and (min-width:601px) and (min-height:501px),
+       screen and (min-width:1100px) and (pointer:fine) {
+  .recipe-page>main#recipe{
+    display:grid;
+    grid-template-columns:minmax(0,2fr) minmax(0,3fr);
+    gap:12px;
+  }
+  #recipe>*{grid-column:1/-1;min-width:0}
+  #recipe>.recipe-ingredients-panel{grid-area:3/1/4/2}
+  #recipe>.recipe-nutrition-panel{grid-area:3/2/4/3}
+  #recipe>.recipe-preparation-panel{grid-row:4}
+  #recipe>.recipe-category-bar .category-toggle{margin-top:0}
+  .recipe-nutrition-panel .recipe-ingredients th,
+  .recipe-nutrition-panel .recipe-ingredients td{padding:8px 5px}
+  .recipe-nutrition-panel .recipe-ingredients th:nth-child(2),
+  .recipe-nutrition-panel .recipe-ingredients td:nth-child(2){text-align:right}
+}

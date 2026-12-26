@@ -260,9 +260,20 @@ function printDish(meal,recipe){
  const facts=nutrition?'<p class="menu-dish-energy"><strong>'+fmt(nutrition[0])+' ккал</strong> на порцию'+
    (recipe.nutrition.portionG?' · '+fmt(recipe.nutrition.portionG)+' г':'')+'</p>'+
    '<p class="menu-dish-macros">Б '+fmt(nutrition[1])+' г · Ж '+fmt(nutrition[2])+' г · У '+fmt(nutrition[3])+' г</p>':'';
+ // В первых рецептах супов formula содержит граммовки, а режимы заданы отдельно.
+ const ingredientsOnly=recipe.section==='супы'&&/^\d/.test(recipe.formula);
+ const ingredients=ingredientsOnly?recipe.formula:recipe.ingredients;
+ const method=ingredientsOnly?'':recipe.formula;
+ const timings=recipe.section==='супы'?[
+   recipe.multi&&'<p><strong>Мультиварка</strong> · '+ui.esc(recipe.multi)+'</p>',
+   recipe.pressure&&'<p><strong>Скороварка</strong> · '+ui.esc(recipe.pressure)+'. Отсчёт после набора давления. Сброс по инструкции прибора.</p>'
+ ].filter(Boolean).join(''):'';
+ const preparation=method||timings?'<div class="menu-dish-preparation"><h3>Приготовление</h3>'+
+   (method?'<p>'+ui.esc(method)+'</p>':'')+timings+'</div>':'';
  return '<section class="menu-meal-tile"><p class="menu-meal-label">'+label+'</p>'+photo+
    '<div class="menu-dish-info"><h2>'+ui.esc(recipe.name)+'</h2>'+
-   (recipe.ingredients?'<p class="menu-dish-ingredients">'+ui.esc(recipe.ingredients)+'</p>':'')+facts+'</div></section>';
+   (ingredients?'<p class="menu-dish-ingredients">'+ui.esc(ingredients)+'</p>':'')+
+   preparation+facts+'</div></section>';
 }
 function daySheet(day,index){
  const meals=mealNames.filter((meal,i)=>i>0||$('meals').value==='3'||day.items.some(it=>it.meal===meal));

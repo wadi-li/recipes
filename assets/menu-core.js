@@ -1,5 +1,18 @@
 (function(root){
   'use strict';
+  const mealNames=['завтрак','второй завтрак','обед','полдник','ужин'];
+  const mealModes={
+    2:['обед','ужин'],
+    3:['завтрак','обед','ужин'],
+    4:['завтрак','обед','полдник','ужин'],
+    5:mealNames
+  };
+  function mealsFor(count){return Object.hasOwn(mealModes,count)?mealModes[count]:mealModes[3];}
+  function matchesMeal(recipe,meal){
+    if(meal==='второй завтрак')return recipe.meal.includes('завтрак');
+    if(meal==='полдник')return recipe.meal.includes('завтрак')||recipe.section==='салаты';
+    return recipe.meal.includes(meal);
+  }
   function createPlan(days,meals,pools,random=Math.random){
     const queues={};
     for(const meal of meals){
@@ -11,15 +24,21 @@
       queues[meal]=list;
     }
     const used=new Set();
-    return days.map(day=>({...day,items:meals.map(meal=>{
-      const list=queues[meal];
-      let index=list.findIndex(r=>!used.has(r.id));
-      if(index<0) index=0;
-      const [recipe]=list.splice(index,1);
-      list.push(recipe);
-      used.add(recipe.id);
-      return {meal,id:recipe.id,options:pools[meal].map(r=>r.id)};
-    })}));
+    return days.map(day=>{
+      const usedToday=new Set();
+      const items=meals.map(meal=>{
+        const list=queues[meal];
+        let index=list.findIndex(r=>!used.has(r.id));
+        if(index<0) index=list.findIndex(r=>!usedToday.has(r.id));
+        if(index<0) index=0;
+        const [recipe]=list.splice(index,1);
+        list.push(recipe);
+        used.add(recipe.id);
+        usedToday.add(recipe.id);
+        return {meal,id:recipe.id,options:pools[meal].map(r=>r.id)};
+      });
+      return {...day,items};
+    });
   }
   function dailyNutrition(items,find){
     const total=[0,0,0,0,0];
@@ -59,7 +78,7 @@
     for(const group of groups)group.rows.sort((a,b)=>a.name.localeCompare(b.name,'ru'));
     return groups.filter(group=>group.rows.length);
   }
-  const api={createPlan,dailyNutrition,portionsWeight,groupShopping};
+  const api={mealNames,mealsFor,matchesMeal,createPlan,dailyNutrition,portionsWeight,groupShopping};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.RECIPES_MENU_CORE=api;
 })(globalThis);

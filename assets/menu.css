@@ -67,6 +67,14 @@ body [hidden] { display:none!important; }
   .menu-dish-info .menu-dish-macros { color:#465047; font-size:9pt; }
   .menu-meal-empty > p + p { padding:4mm; margin:0; }
   .menu-sheet .nutr { margin:0; padding:3mm 4mm; border:1px solid #bfc4ba; background:#f4f6f1; print-color-adjust:exact; }
+  .menu-meal-tiles-compact { gap:3mm; margin:3mm 0; }
+  .menu-meal-tiles-compact .menu-dish-photo { height:23mm; aspect-ratio:auto; }
+  .menu-meal-tiles-compact .menu-dish-info { padding:2mm; gap:1mm; }
+  .menu-meal-tiles-compact .menu-dish-info h2 { font-size:11.5pt; }
+  .menu-meal-tiles-compact .menu-dish-info p { font-size:8.5pt; line-height:1.2; }
+  .menu-meal-tiles-compact .menu-dish-preparation { padding-top:1mm; }
+  .menu-meal-tiles-compact .menu-dish-preparation h3 { font-size:8.5pt; }
+  .menu-meal-tiles-compact .menu-meal-label { padding:1.5mm 2.5mm; }
   .shopping-table tr { break-inside:avoid; }
   .shopping-table thead { display:table-header-group; }
   .shopping-table thead th,.shopping-table .shopping-category { color:#171717; background:#eee; }

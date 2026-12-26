@@ -123,6 +123,37 @@ async function checkMenu(browser,base){
   await page.locator('#menuFile').setInputFiles({name:'sample.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sample))});
   await page.locator('#shoppingContent .shopping-totals dd').first().waitFor();
   await page.waitForFunction(totals=>[...document.querySelectorAll('#shoppingContent .shopping-totals dd')].map(el=>el.textContent).join('|')===totals.join('|'),waterSample.totals);
+  for(const [count,labels] of [
+    [4,['Завтрак','Обед','Полдник','Ужин']],
+    [5,['Завтрак','Второй завтрак','Обед','Полдник','Ужин']]
+  ]){
+    await page.locator('#meals').selectOption(String(count));
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('#generate').click();
+    const menu=JSON.parse(await save('#exportMenu'));
+    assert.equal(menu.meals,String(count));
+    for(const day of menu.plan)assert.deepEqual(day.items.map(item=>item.meal),labels.map(label=>label.toLowerCase()));
+    await page.locator('#menuFile').setInputFiles({name:'menu.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(menu))});
+    await page.waitForFunction(()=>document.querySelector('#menuStatus').textContent.includes('из JSON загружено'));
+    assert.equal(await page.locator('#meals').inputValue(),String(count));
+    await page.locator('#print').click();
+    assert.deepEqual(await page.locator('#menuPrint .menu-meal-label').allTextContents(),labels);
+    await page.waitForFunction(()=>[...document.querySelectorAll('#menuPrint .menu-dish-photo')].every(photo=>photo.complete&&photo.naturalWidth>0));
+    await page.emulateMedia({media:'print'});
+    const sheet=(await page.pdf({preferCSSPageSize:true})).toString('latin1');
+    assert.equal([...sheet.matchAll(/\/Type\s*\/Page\b/g)].length,1);
+    await page.emulateMedia({media:'screen'});
+  }
+  await page.goto(base+'/office/index.html');
+  assert.equal(await page.locator('#cards .card').count(),73);
+  await page.locator('#dishType').selectOption('горячее');
+  assert.equal(await page.locator('#cards .card').count(),34);
+  await page.locator('#dishType').selectOption('');
+  await page.locator('#excludeSalads').check();
+  assert.equal(await page.locator('#cards .card').count(),54);
+  await page.locator('#dishType').selectOption('салаты');
+  assert.equal(await page.locator('#excludeSalads').isChecked(),false);
+  assert.equal(await page.locator('#cards .card').count(),19);
   assert.deepEqual(errors,[]);
   await page.close();
   console.log('Меню, покупки и печать — OK');

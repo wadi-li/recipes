@@ -1,0 +1,11 @@
+{
+  "name": "recipes-library",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:responsive": "node tests/responsive.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

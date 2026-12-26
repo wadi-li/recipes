@@ -1,0 +1,53 @@
+const {chromium}=require('playwright-core');
+const http=require('node:http');
+const fs=require('node:fs');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..');
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.png':'image/png'};
+const server=http.createServer((req,res)=>{
+  const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+  let file=path.resolve(root,'.'+pathname);
+  if(file!==root&&!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
+  if(fs.existsSync(file)&&fs.statSync(file).isDirectory())file=path.join(file,'index.html');
+  fs.readFile(file,(err,data)=>{
+    if(err){res.writeHead(404).end();return;}
+    res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'}).end(data);
+  });
+});
+async function main(){
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const candidates=[process.env.BROWSER_PATH,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe','/usr/bin/chromium','/usr/bin/google-chrome'];
+  const executablePath=candidates.find(p=>p&&fs.existsSync(p));
+  if(!executablePath)throw Error('Укажите путь к Chromium в BROWSER_PATH.');
+  const browser=await chromium.launch({executablePath,headless:true});
+  try{
+    const base='http://127.0.0.1:'+server.address().port;
+    for(const [name,width,height,columns] of [['Телефон 18:9',390,780,1],['Планшет',768,1024,2],['FullHD',1920,1080,3]]){
+      const page=await browser.newPage({viewport:{width,height}});
+      const errors=[];
+      page.on('pageerror',e=>errors.push(e.message));
+      for(const route of ['/index.html','/soups/index.html','/sous-vide/index.html','/sous-vide/index.html?dish=8','/recipe/index.html?id=56','/menu/index.html','/tourism/index.html']){
+        await page.goto(base+route);
+        const size=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth}));
+        assert.ok(size.scroll<=size.width+1,name+' overflow '+route+': '+JSON.stringify(size));
+        if(route==='/sous-vide/index.html'){
+          await page.locator('.card').first().waitFor();
+          const tracks=await page.locator('#grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+          assert.equal(tracks,columns,name+' columns');
+          await page.locator('#q').fill('говядина су-вид');
+          assert.ok(await page.locator('.card').count()>0);
+        }
+        if(route.includes('dish=8')){
+          await page.locator('.sv-detail-layout .card').waitFor();
+          const box=await page.locator('.sv-detail-layout .card').boundingBox();
+          assert.ok(box.width>250,name+' detail width');
+        }
+      }
+      assert.deepEqual(errors,[],name+' script errors');
+      await page.close();
+      console.log(name+' — OK');
+    }
+  }finally{await browser.close();}
+}
+main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());

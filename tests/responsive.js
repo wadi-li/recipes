@@ -27,7 +27,7 @@ async function main(){
       const page=await browser.newPage({viewport:{width,height}});
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
-      for(const route of ['/index.html','/soups/index.html','/sous-vide/index.html','/sous-vide/index.html?dish=8','/recipe/index.html?id=56','/menu/index.html','/tourism/index.html']){
+      for(const route of ['/index.html','/soups/index.html','/sous-vide/index.html','/sous-vide/index.html?dish=8','/recipe/index.html?id=6','/menu/index.html','/tourism/index.html']){
         await page.goto(base+route);
         const size=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth}));
         assert.ok(size.scroll<=size.width+1,name+' overflow '+route+': '+JSON.stringify(size));
@@ -70,7 +70,27 @@ async function main(){
           const gallery=await page.locator('#cards').boundingBox();
           assert.ok(gallery.width>=width-80,name+' gallery should span the window');
         }
-        if(route==='/recipe/index.html?id=56' && columns===null){
+        if(route==='/recipe/index.html?id=6'){
+          const [categories, ingredients, nutrition, preparation] = await Promise.all(
+            ['.recipe-category-bar','.recipe-ingredients-panel','.recipe-nutrition-panel','.recipe-preparation-panel']
+              .map(selector=>page.locator(selector).boundingBox()));
+          assert.ok(categories.y+categories.height<=ingredients.y+1,name+' categories above ingredients');
+          if(columns===1){
+            assert.ok(preparation.y+preparation.height<=nutrition.y+1,name+' phone section order');
+          }else{
+            assert.ok(Math.abs(ingredients.y-nutrition.y)<=1,name+' ingredients and nutrition in one row');
+            assert.ok(ingredients.x+ingredients.width<nutrition.x,name+' nutrition to the right');
+            assert.ok(preparation.y>=Math.max(ingredients.y+ingredients.height,nutrition.y+nutrition.height)-1,
+              name+' preparation below both panels');
+            assert.ok(Math.abs(preparation.x+preparation.width-nutrition.x-nutrition.width)<=1,
+              name+' full-width preparation');
+          }
+          const toggle=page.locator('#categoryVisibility');
+          await toggle.uncheck();
+          assert.ok(await page.locator('.recipe-categories').isHidden(),name+' category toggle');
+          await toggle.check();
+        }
+        if(route==='/recipe/index.html?id=6' && columns===null){
           const recipe=await page.locator('body.recipe-page>main').boundingBox();
           const support=await page.locator('.wadi-support').boundingBox();
           assert.ok(Math.abs(recipe.width-support.width)<=2,name+' recipe/donation width');

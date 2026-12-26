@@ -23,7 +23,7 @@ async function main(){
   const browser=await chromium.launch({executablePath,headless:true});
   try{
     const base='http://127.0.0.1:'+server.address().port;
-    for(const [name,width,height,columns] of [['Телефон 18:9',390,780,1],['Планшет',768,1024,2],['FullHD',1920,1080,3]]){
+    for(const [name,width,height,columns] of [['Телефон 18:9',390,780,1],['Планшет',768,1024,2],['FullHD',1920,1080,null],['4K',3840,2160,null],['Desktop zoom',1280,900,null]]){
       const page=await browser.newPage({viewport:{width,height}});
       const errors=[];
       page.on('pageerror',e=>errors.push(e.message));
@@ -37,7 +37,13 @@ async function main(){
           const content=el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);
             return [r.left+parseFloat(s.paddingLeft)+parseFloat(s.borderLeftWidth),
                     r.right-parseFloat(s.paddingRight)-parseFloat(s.borderRightWidth)];};
-          const h=content(header),m=content(main);
+          const h=content(header);
+          const desktop=matchMedia('(min-width:1100px) and (hover:hover) and (pointer:fine)').matches;
+          const gutter=parseFloat(getComputedStyle(main).paddingLeft);
+          const viewport=document.documentElement.clientWidth;
+          const inset=Math.max(gutter,(viewport-1240)/2+gutter);
+          const m=desktop && document.body.classList.contains('wide-gallery')
+            ? [inset,viewport-inset] : content(main);
           const intro=header.querySelector('.hero-subtitle');
           const introRect=intro?intro.getBoundingClientRect():null;
           return {h,m,wrap:intro?getComputedStyle(intro).whiteSpace:null,
@@ -60,6 +66,15 @@ async function main(){
           assert.equal(style.color,'rgb(23, 23, 23)',name+' header color '+route);
           assert.equal(style.weight,'400',name+' header weight '+route);
         }
+        if(route==='/index.html' && columns===null){
+          const gallery=await page.locator('#cards').boundingBox();
+          assert.ok(gallery.width>=width-80,name+' gallery should span the window');
+        }
+        if(route==='/recipe/index.html?id=56' && columns===null){
+          const recipe=await page.locator('body.recipe-page>main').boundingBox();
+          const support=await page.locator('.wadi-support').boundingBox();
+          assert.ok(Math.abs(recipe.width-support.width)<=2,name+' recipe/donation width');
+        }
         if(route==='/index.html'){
           const fonts=await page.evaluate(()=>[
             '#recipeSearchFilters label','#recipeSearchFilters select',
@@ -70,14 +85,27 @@ async function main(){
         if(route==='/sous-vide/index.html'){
           await page.locator('.card').first().waitFor();
           const tracks=await page.locator('#grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
-          assert.equal(tracks,columns,name+' columns');
+          if(columns!==null) assert.equal(tracks,columns,name+' columns');
+          else {
+            const grid=await page.locator('#grid').evaluate(el=>({
+              width:el.getBoundingClientRect().width,
+              gap:parseFloat(getComputedStyle(el).columnGap),
+              min:19*parseFloat(getComputedStyle(document.documentElement).fontSize)
+            }));
+            assert.equal(tracks,Math.floor((grid.width+grid.gap)/(grid.min+grid.gap)),name+' dynamic columns');
+            assert.ok(tracks>=3,name+' should use desktop width');
+          }
           await page.locator('#q').fill('говядина су-вид');
-          assert.ok(await page.locator('.card').count()>0);
+          await page.locator('.card').first().waitFor();
         }
         if(route.includes('dish=8')){
           await page.locator('.sv-detail-layout .card').waitFor();
           const box=await page.locator('.sv-detail-layout .card').boundingBox();
           assert.ok(box.width>250,name+' detail width');
+          if(columns===null){
+            const support=await page.locator('.wadi-support').boundingBox();
+            assert.ok(Math.abs(box.width-support.width)<=2,name+' sous-vide detail/donation width');
+          }
         }
       }
       assert.deepEqual(errors,[],name+' script errors');

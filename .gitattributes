@@ -1,0 +1,6 @@
+* text=auto
+android/gradlew text eol=lf
+desktop/recipes text eol=lf
+*.py text eol=lf
+*.qml text eol=lf
+*.desktop text eol=lf

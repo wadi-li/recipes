@@ -1,0 +1,20 @@
+plugins { id 'com.android.application' }
+def releaseInfo = new groovy.json.JsonSlurper().parse(file("../../version.json"))
+android {
+    namespace "org.wadili.recipes"
+    compileSdk 35
+    defaultConfig {
+        applicationId "org.wadili.recipes"
+        minSdk 26
+        targetSdk 35
+        versionCode releaseInfo.build as int
+        versionName releaseInfo.version
+    }
+    sourceSets.main.assets.srcDirs = ["$buildDir/generated/offline"]
+}
+def stageSite = tasks.register("stageSite", Exec) {
+    workingDir rootProject.projectDir.parentFile
+    commandLine(System.getenv("PYTHON") ?: (System.getProperty("os.name").toLowerCase().contains("windows") ? "python" : "python3"),
+        "tools/stage-site.py", "--output", "android/app/build/generated/offline")
+}
+tasks.named("preBuild").configure { dependsOn stageSite }

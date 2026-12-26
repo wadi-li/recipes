@@ -1,0 +1,48 @@
+name: Автономные сборки
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: android-actions/setup-android@v3
+      - name: Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Tests
+        run: |
+          npm ci
+          npm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run test:responsive
+      - name: APK
+        run: .\android\gradlew.bat -p android assembleDebug --console=plain
+      - name: Packages
+        run: |
+          python tools/build-packages.py --csc "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" --apk android/app/build/outputs/apk/debug/app-debug.apk
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/verify-packages.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recipes-offline
+          path: |
+            dist/*.apk
+            dist/*.zip
+            dist/*.deb
+            dist/*.tar.gz
+            dist/*.click
+            dist/SHA256SUMS.txt
+          if-no-files-found: error

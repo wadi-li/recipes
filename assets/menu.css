@@ -55,7 +55,7 @@ body [hidden] { display:none!important; }
   .menu-meal-tiles { display:grid; grid-template-columns:repeat(var(--meal-columns),minmax(0,1fr)); gap:5mm; margin:5mm 0; }
   .menu-meal-tile { display:flex; flex-direction:column; border:1px solid #939d8d; border-radius:4mm; overflow:hidden; break-inside:avoid; }
   .menu-meal-label { margin:0; padding:2.6mm 4mm; background:#e9efe6; color:#304137; font-size:9pt; font-weight:700; letter-spacing:.055em; text-transform:uppercase; print-color-adjust:exact; }
-  .menu-dish-photo { display:block; width:100%; height:59mm; object-fit:cover; }
+  .menu-dish-photo { display:block; width:100%; aspect-ratio:6/5; object-fit:cover; }
   .menu-dish-info { display:flex; flex:1; flex-direction:column; gap:2.5mm; padding:4mm; overflow-wrap:anywhere; }
   .menu-dish-info h2 { margin:0; color:#26372a; font:700 17pt/1.15 Georgia,"Times New Roman",serif; }
   .menu-dish-info p { margin:0; font-size:10pt; }

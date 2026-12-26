@@ -285,7 +285,7 @@ function preparePrint(target){
  const days=selectedDays.size?selectedDays:new Set([activeDay]);
  $('menuPrint').innerHTML=shopping?'<h1>'+shoppingTitle+'</h1>'+shoppingTable(shoppingRows()):
    plan.map((day,i)=>days.has(i)?daySheet(day,i):'').join('')||'<p>Сначала создайте меню.</p>';
- $('menuPageSize').textContent='@page { size: A4 '+(shopping?'portrait':'landscape')+'; margin: 12mm; }';
+ $('menuPageSize').textContent='@page { size: A4 portrait; margin: 12mm; }';
  document.body.classList.add('menu-printing');
 }
 async function printDocument(target){
@@ -297,7 +297,7 @@ async function printDocument(target){
    await Promise.allSettled(photos.map(photo=>photo.decode()));
    if(request!==printRequest)return;
  }
- if(window.NativeRecipes)window.NativeRecipes.printMenu(target==='menu');
+ if(window.NativeRecipes)window.NativeRecipes.printMenu(false);
  else window.print();
 }
 function renderDayMenu(day,index){

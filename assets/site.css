@@ -22,3 +22,13 @@ body.recipe-page>header{box-sizing:border-box;width:100%;max-width:none;padding:
 
 
 .select-action{display:inline-block;background:#a65d32!important;color:white!important;padding:9px 13px;border-radius:9px;text-decoration:none;font-weight:650}#selectionPanel[hidden]{display:none}#selectionPanel select{display:block;width:100%}#menuStatus:empty{display:none}@media print{#selectionPanel,#menuStatus{display:none!important}}
+
+/* Consistent responsive cards and secondary storage notes. */
+.cards,.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));align-items:stretch}
+.card{min-width:0;width:100%;display:flex;flex-direction:column}
+.card .inside,.card .body{display:flex;flex-direction:column;flex:1;min-width:0}
+.card .recipe-actions,.card .sv-actions{margin-top:auto;padding-top:10px}
+.ingredient-list{font-size:.93rem;margin:10px 0;overflow-wrap:anywhere}
+.ingredient-list ul{padding-left:1.4em;margin:.35em 0}
+.ingredient-list li{margin:.15em 0}
+.storage-note,.card details,.card details .muted{font-size:.8rem;line-height:1.45;color:#6c7067}

@@ -84,12 +84,17 @@ async function checkMenu(browser,base){
   await page.locator('#print').click();
   assert.equal(await page.locator('#menuPrint .menu-sheet').count(),2);
   assert.equal(await page.locator('#menuPrint .menu-meal-tile').count(),6);
+  assert.equal(await page.locator('#menuPrint .menu-dish-photo').count(),6);
+  assert.equal(await page.locator('#menuPrint .menu-dish-info h2').count(),6);
+  await page.waitForFunction(()=>[...document.querySelectorAll('#menuPrint .menu-dish-photo')].every(photo=>photo.complete&&photo.naturalWidth>0));
   await page.emulateMedia({media:'print'});
   assert.equal(await page.locator('.wadi-support').isVisible(),false);
   const pdf=(await page.pdf({preferCSSPageSize:true})).toString('latin1');
   assert.equal([...pdf.matchAll(/\/Type\s*\/Page\b/g)].length,2);
+  assert.ok([...pdf.matchAll(/\/Subtype\s*\/Image\b/g)].length>=3);
   const [,width,height]=pdf.match(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/);
-  assert.ok(Number(width)>Number(height));
+  assert.ok(Number(width)<Number(height));
+  assert.deepEqual(await page.locator('#menuPrint .menu-sheet').first().locator('.menu-meal-label').allTextContents(),['Завтрак','Обед','Ужин']);
   await page.emulateMedia({media:'screen'});
   await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
   await page.locator('#meals').selectOption('2');
@@ -98,6 +103,9 @@ async function checkMenu(browser,base){
   await page.locator('#selectAllDays').click();
   await page.locator('#print').click();
   assert.equal(await page.locator('#menuPrint .menu-meal-tile').count(),14);
+  assert.equal(await page.locator('#menuPrint .menu-dish-photo').count(),14);
+  assert.deepEqual(await page.locator('#menuPrint .menu-sheet').first().locator('.menu-meal-label').allTextContents(),['Обед','Ужин']);
+  await page.waitForFunction(()=>[...document.querySelectorAll('#menuPrint .menu-dish-photo')].every(photo=>photo.complete&&photo.naturalWidth>0));
   await page.emulateMedia({media:'print'});
   const week=(await page.pdf({preferCSSPageSize:true})).toString('latin1');
   assert.equal([...week.matchAll(/\/Type\s*\/Page\b/g)].length,7);

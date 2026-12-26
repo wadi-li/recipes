@@ -1,6 +1,22 @@
 (function(){
   'use strict';
   if(!window.NativeRecipes)return;
+  document.addEventListener('DOMContentLoaded',()=>{
+    const header=document.querySelector('body > header');
+    if(!header)return;
+    const actions=document.createElement('nav');
+    actions.className='actions';
+    actions.setAttribute('aria-label','Приложение Android');
+    const update=document.createElement('button');
+    update.type='button';
+    update.textContent='Проверить обновления';
+    update.onclick=()=>NativeRecipes.checkUpdates();
+    const website=document.createElement('a');
+    website.href='https://wadi-li.github.io/recipes/';
+    website.textContent='Открыть веб-версию';
+    actions.append(update,website);
+    header.append(actions);
+  });
   window.print=()=>NativeRecipes.printPage();
   try {
     Object.defineProperty(navigator,'clipboard',{value:{

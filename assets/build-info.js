@@ -1,5 +1,5 @@
 (function(){
-  const info={"version":"1.0.5","build":6};
+  const info={"version":"1.0.6","build":7};
   window.RECIPES_BUILD=info;
   window.addEventListener('DOMContentLoaded',()=>{
     const footer=document.createElement('footer');

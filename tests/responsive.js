@@ -31,6 +31,21 @@ async function main(){
         await page.goto(base+route);
         const size=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth}));
         assert.ok(size.scroll<=size.width+1,name+' overflow '+route+': '+JSON.stringify(size));
+        const bounds=await page.evaluate(()=>{
+          const header=document.querySelector('body > header'), main=document.querySelector('body > main');
+          if(!header||!main)return null;
+          const content=el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+            return [r.left+parseFloat(s.paddingLeft)+parseFloat(s.borderLeftWidth),
+                    r.right-parseFloat(s.paddingRight)-parseFloat(s.borderRightWidth)];};
+          const h=content(header),m=content(main);
+          const intro=header.querySelector('.hero-subtitle');
+          return {h,m,wrap:intro?getComputedStyle(intro).whiteSpace:null};
+        });
+        if(bounds){
+          assert.ok(Math.abs(bounds.h[0]-bounds.m[0])<=2 && Math.abs(bounds.h[1]-bounds.m[1])<=2,
+            name+' header alignment '+route+': '+JSON.stringify(bounds));
+          if(bounds.wrap)assert.equal(bounds.wrap,'normal',name+' intro wrapping');
+        }
         const heading=page.locator('body > header h1').first();
         if(await heading.count()){
           const style=await heading.evaluate(el=>({color:getComputedStyle(el).color,weight:getComputedStyle(el).fontWeight}));

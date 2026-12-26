@@ -107,3 +107,22 @@ body>header p,body>header.hero .hero-subtitle{
   white-space:normal;overflow-wrap:break-word
 }
 body>header .hero{justify-content:center;flex-wrap:wrap}
+
+/* На ПК витрина занимает доступную ширину окна. */
+@media (min-width:1100px) and (hover:hover) and (pointer:fine){
+  body.wide-gallery>main{width:100%;max-width:none}
+  body.wide-gallery>main>:not(.cards){
+    max-width:calc(1240px - 2 * var(--content-gutter));
+    margin-inline:auto
+  }
+  body.wide-gallery>main>.cards,body.wide-gallery>main>#grid.cards{
+    width:100%;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr))
+  }
+  body.recipe-page>main{
+    width:min(calc(100% - 1.5rem),72rem);max-width:none;
+    padding-inline:0;margin-inline:auto
+  }
+  body.recipe-page>header{
+    padding-inline:max(.75rem,calc((100% - 72rem)/2))!important
+  }
+}

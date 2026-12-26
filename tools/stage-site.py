@@ -36,7 +36,7 @@ def stage(output):
             html.write_text(text, encoding="utf8")
         js = "(function(){const info=" + json.dumps(info) + """;window.RECIPES_BUILD=info;
 window.addEventListener('DOMContentLoaded',()=>{const f=document.createElement('footer');
-f.className='build-info';f.textContent='Рецепты · версия '+info.version+' · сборка '+info.build;
+f.className='build-info';f.textContent='❧ Книга рецептов ❧ · версия '+info.version+' · сборка '+info.build;
 document.body.appendChild(f);});})();\n"""
         (site / "assets/build-info.js").write_text(js, encoding="utf8")
         (site / "version.json").write_text(json.dumps(info), encoding="utf8")

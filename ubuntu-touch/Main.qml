@@ -9,7 +9,7 @@ ApplicationWindow {
     visible: true
     width: 480
     height: 800
-    title: "Рецепты"
+    title: "❧ Книга рецептов ❧"
     property int fontSize: 16
     readonly property int defaultFontSize: 16
     readonly property string siteRoot: Qt.resolvedUrl("site/").toString()

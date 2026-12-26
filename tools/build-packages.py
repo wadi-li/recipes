@@ -65,7 +65,7 @@ def click_package(work):
     shutil.copy2(ROOT / "assets/app-icon.svg", data / "app-icon.svg")
     copy_site(data / "site")
     manifest = {
-        "name": "recipes.wadili", "title": "Рецепты", "version": f"{VERSION}.{BUILD}",
+        "name": "recipes.wadili", "title": "❧ Книга рецептов ❧", "version": f"{VERSION}.{BUILD}",
         "architecture": "all", "framework": "ubuntu-sdk-20.04",
         "description": "Локальная кулинарная библиотека",
         "maintainer": "wadi-li <maintainer@example.org>",

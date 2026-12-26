@@ -12,7 +12,7 @@ script = """(function(){
   window.addEventListener('DOMContentLoaded',()=>{
     const footer=document.createElement('footer');
     footer.className='build-info';
-    footer.textContent='Рецепты · версия '+info.version+' · сборка '+info.build;
+    footer.textContent='❧ Книга рецептов ❧ · версия '+info.version+' · сборка '+info.build;
     document.body.appendChild(footer);
   });
 })();

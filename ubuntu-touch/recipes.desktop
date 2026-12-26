@@ -1,5 +1,5 @@
 [Desktop Entry]
-Name=Рецепты
+Name=❧ Книга рецептов ❧
 Exec=qmlscene Main.qml
 Icon=app-icon.svg
 Terminal=false

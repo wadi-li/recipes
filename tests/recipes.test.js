@@ -57,6 +57,10 @@ test('seven days respect meal pools and avoid repeats when possible',()=>{
   assert.equal(missing,0);
   for(let i=0;i<5;i++)assert.equal(total[i],plan[0].items.reduce((sum,it)=>sum+find(it.id).nutrition.perPortion[i],0));
   assert.equal(menu.dailyNutrition([{id:-1}],find).missing,1);
+  const weight=menu.portionsWeight(plan[0].items,find,3);
+  assert.equal(weight.missing,0);
+  assert.equal(weight.grams,plan[0].items.reduce((sum,it)=>sum+find(it.id).nutrition.portionG*3,0));
+  assert.equal(menu.portionsWeight([{id:-1}],find).missing,1);
 });
 
 test('all local JavaScript and inline scripts parse',()=>{

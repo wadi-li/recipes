@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['version.json']
+    paths: ['version.json', '.github/workflows/offline-build.yml']
     tags:
       - 'v*'
 permissions:
@@ -24,6 +24,9 @@ jobs:
         with:
           node-version: '22'
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          log-accepted-android-sdk-licenses: 'false'
       - name: Android SDK
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Tests
@@ -63,7 +66,7 @@ jobs:
             throw "Tag does not match version.json"
           }
           gh release view $tag *> $null
-          if ($LASTEXITCODE -eq 0) { throw "Release already exists: $tag" }
+          if ($LASTEXITCODE -eq 0) { Write-Host "Release already exists: $tag"; exit 0 }
           $files = @(Get-ChildItem dist -File | Where-Object {
             $_.Name -like "recipes-*" -or $_.Name -eq "SHA256SUMS.txt" -or $_.Name -eq "update.json"
           } | ForEach-Object { $_.FullName })

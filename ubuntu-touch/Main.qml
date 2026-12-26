@@ -10,31 +10,48 @@ ApplicationWindow {
     width: 480
     height: 800
     title: "Рецепты"
-    property real pageZoom: 1.65
-    property real defaultZoom: 1.65
+    property int fontSize: 16
+    readonly property int defaultFontSize: 16
+    readonly property string siteRoot: Qt.resolvedUrl("site/").toString()
+    property bool savedNotice: false
+
     Settings {
         id: preferences
         category: "Appearance"
         property real savedZoom: 1.65
+        property int savedFontSize: 0
+        property string savedPage: "index.html"
     }
-    function saveZoom() {
-        preferences.savedZoom = pageZoom
+    function validPage(path) {
+        return path && !path.startsWith("/") && path.indexOf("..") < 0 &&
+                /^[A-Za-z0-9_\/.\-]+\.html([?#].*)?$/.test(path)
+    }
+    function remember() {
+        var current = web.url.toString()
+        if (current.indexOf(siteRoot) !== 0) return
+        var relative = current.substring(siteRoot.length)
+        if (!validPage(relative)) return
+        preferences.savedFontSize = fontSize
+        preferences.savedPage = relative
         preferences.sync()
-        notice.text = "Сохранено"
+        savedNotice = true
         noticeTimer.restart()
     }
-    function resetZoom() {
-        pageZoom = defaultZoom
-        preferences.savedZoom = defaultZoom
-        preferences.sync()
-        notice.text = "Сброшено"
-        noticeTimer.restart()
+    function changeSize(delta) {
+        fontSize = Math.max(12, Math.min(32, fontSize + delta))
     }
-    Component.onCompleted: pageZoom = Math.max(1.15, Math.min(2.4, preferences.savedZoom))
+    Component.onCompleted: {
+        // Migrate the zoom setting used by earlier builds.
+        var previous = preferences.savedFontSize ||
+                Math.round(preferences.savedZoom / 1.65 * defaultFontSize)
+        fontSize = Math.max(12, Math.min(32, previous))
+        if (validPage(preferences.savedPage))
+            web.url = Qt.resolvedUrl("site/" + preferences.savedPage)
+    }
     Timer {
         id: noticeTimer
-        interval: 2000
-        onTriggered: notice.text = ""
+        interval: 1800
+        onTriggered: app.savedNotice = false
     }
     WebEngineProfile {
         id: recipeProfile
@@ -42,96 +59,78 @@ ApplicationWindow {
         offTheRecord: false
     }
     header: ToolBar {
-        height: notice.text.length ? 172 : 144
-        ColumnLayout {
+        height: 66
+        RowLayout {
             anchors.fill: parent
-            anchors.margins: 4
-            spacing: 4
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 3
+            anchors.margins: 3
+            spacing: 2
             ToolButton {
                 text: "←"
-                Layout.preferredWidth: 50
-                Layout.preferredHeight: 64
-                font.pixelSize: 28
+                Accessible.name: "Назад"
+                Layout.fillWidth: true
+                Layout.preferredWidth: 42
+                Layout.minimumWidth: 0
+                Layout.fillHeight: true
+                padding: 1
+                font.pixelSize: 25
                 enabled: web.canGoBack
                 onClicked: web.goBack()
             }
             ToolButton {
                 text: "Каталог"
                 Layout.fillWidth: true
-                Layout.preferredHeight: 64
-                font.pixelSize: 26
+                Layout.preferredWidth: 80
+                Layout.minimumWidth: 0
+                Layout.fillHeight: true
+                padding: 1
+                font.pixelSize: 20
                 onClicked: web.url = Qt.resolvedUrl("site/index.html")
             }
             ToolButton {
                 text: "−"
-                Layout.preferredWidth: 48
-                Layout.preferredHeight: 64
-                font.pixelSize: 28
-                enabled: app.pageZoom > 1.15
-                onClicked: app.pageZoom = Math.max(1.15, app.pageZoom - 0.25)
+                Accessible.name: "Уменьшить шрифт"
+                Layout.fillWidth: true
+                Layout.preferredWidth: 38
+                Layout.minimumWidth: 0
+                Layout.fillHeight: true
+                padding: 1
+                font.pixelSize: 25
+                enabled: app.fontSize > 12
+                onClicked: app.changeSize(-1)
             }
             ToolButton {
-                text: Math.round(app.pageZoom * 100) + "%"
-                Layout.preferredWidth: 72
-                Layout.preferredHeight: 64
-                font.pixelSize: 24
-                onClicked: app.pageZoom = app.defaultZoom
+                text: String(app.fontSize)
+                Accessible.name: "Размер шрифта " + app.fontSize + ". Нажмите для сброса."
+                Layout.fillWidth: true
+                Layout.preferredWidth: 38
+                Layout.minimumWidth: 0
+                Layout.fillHeight: true
+                padding: 1
+                font.pixelSize: 21
+                onClicked: app.fontSize = app.defaultFontSize
             }
             ToolButton {
                 text: "+"
-                Layout.preferredWidth: 48
-                Layout.preferredHeight: 64
-                font.pixelSize: 28
-                enabled: app.pageZoom < 2.4
-                onClicked: app.pageZoom = Math.min(2.4, app.pageZoom + 0.25)
-            }
-            }
-            RowLayout {
+                Accessible.name: "Увеличить шрифт"
                 Layout.fillWidth: true
-                spacing: 6
-                Button {
-                    id: saveButton
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    Layout.preferredHeight: 68
-                    padding: 3
-                    text: "Запомнить текущий"
-                    contentItem: Text {
-                        text: saveButton.text
-                        font.pixelSize: 22
-                        color: saveButton.palette.buttonText
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                        wrapMode: Text.WordWrap
-                    }
-                    onClicked: app.saveZoom()
-                }
-                Button {
-                    id: resetButton
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    Layout.preferredHeight: 68
-                    padding: 3
-                    text: "Сбросить размер шрифта"
-                    contentItem: Text {
-                        text: resetButton.text
-                        font.pixelSize: 22
-                        color: resetButton.palette.buttonText
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                        wrapMode: Text.WordWrap
-                    }
-                    onClicked: app.resetZoom()
-                }
+                Layout.preferredWidth: 38
+                Layout.minimumWidth: 0
+                Layout.fillHeight: true
+                padding: 1
+                font.pixelSize: 25
+                enabled: app.fontSize < 32
+                onClicked: app.changeSize(1)
             }
-            Label {
-                id: notice
-                visible: text.length > 0
-                Layout.alignment: Qt.AlignHCenter
-                font.pixelSize: 18
+            ToolButton {
+                text: app.savedNotice ? "Готово" : "Запомнить"
+                Accessible.name: "Запомнить размер и открытый рецепт"
+                Layout.fillWidth: true
+                Layout.preferredWidth: 105
+                Layout.minimumWidth: 0
+                Layout.fillHeight: true
+                padding: 1
+                font.pixelSize: 19
+                onClicked: app.remember()
             }
         }
     }
@@ -139,13 +138,13 @@ ApplicationWindow {
         id: web
         anchors.fill: parent
         profile: recipeProfile
-        zoomFactor: app.pageZoom
+        zoomFactor: 1.65 * app.fontSize / app.defaultFontSize
         url: Qt.resolvedUrl("site/index.html")
         settings.localStorageEnabled: true
         settings.localContentCanAccessFileUrls: true
         settings.localContentCanAccessRemoteUrls: false
         onNavigationRequested: function(request) {
-            if (request.url.toString().indexOf("file:") !== 0)
+            if (request.url.toString().indexOf(app.siteRoot) !== 0)
                 request.action = WebEngineNavigationRequest.IgnoreRequest
         }
     }

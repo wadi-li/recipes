@@ -85,3 +85,25 @@ body>main{width:min(100%,1240px);margin-inline:auto;padding:clamp(14px,2.5vw,30p
   .sv-detail-layout{display:block}
   .card{box-shadow:none;break-inside:avoid}
 }
+
+/* Шапка использует те же границы и отступы, что и основной блок. */
+body{--content-width:1240px;--content-gutter:clamp(14px,2.5vw,30px)}
+body.recipe-page{--content-width:886px}
+body>main,body.recipe-page>main{
+  box-sizing:border-box;width:100%;max-width:var(--content-width);
+  padding-inline:var(--content-gutter);margin-inline:auto
+}
+body>header,body.recipe-page>header{
+  box-sizing:border-box;width:100%;max-width:none;
+  padding-inline:max(var(--content-gutter),calc((100% - var(--content-width))/2 + var(--content-gutter)))!important;
+  text-align:center
+}
+body>header nav,body.recipe-page>header .recipe-header-inner nav{
+  justify-content:center
+}
+body>header .recipe-header-inner{width:100%;max-width:none;margin-inline:auto}
+body>header p,body>header .hero-subtitle{
+  width:100%;max-width:100%;margin-inline:auto;
+  white-space:normal;overflow-wrap:break-word
+}
+body>header .hero{justify-content:center;flex-wrap:wrap}

@@ -4,6 +4,16 @@
 }
 html{scroll-behavior:smooth}
 .build-info{text-align:center;padding:12px;color:var(--secondary);font-size:.8rem}
+#recipeSearchFilters label,
+#recipeSearchFilters input,
+#recipeSearchFilters select,
+#recipeSearchFilters option{
+  font-family:inherit;
+  font-size:1rem;
+  line-height:1.5;
+}
+#recipeSearchFilters select,
+#recipeSearchFilters input{min-height:44px}
 @media print{.build-info{display:none}}
 body{background:var(--page);color:var(--text);overflow-wrap:break-word;font-stretch:normal}
 .hero .hero-subtitle{font-size:inherit;white-space:normal;width:auto;letter-spacing:normal}

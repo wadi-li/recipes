@@ -1,5 +1,7 @@
 import QtQuick 2.12
 import QtQuick.Controls 2.12
+import QtQuick.Layouts 1.12
+import Qt.labs.settings 1.0
 import QtWebEngine 1.10
 
 ApplicationWindow {
@@ -9,52 +11,127 @@ ApplicationWindow {
     height: 800
     title: "Рецепты"
     property real pageZoom: 1.65
+    property real defaultZoom: 1.65
+    Settings {
+        id: preferences
+        category: "Appearance"
+        property real savedZoom: 1.65
+    }
+    function saveZoom() {
+        preferences.savedZoom = pageZoom
+        preferences.sync()
+        notice.text = "Сохранено"
+        noticeTimer.restart()
+    }
+    function resetZoom() {
+        pageZoom = defaultZoom
+        preferences.savedZoom = defaultZoom
+        preferences.sync()
+        notice.text = "Сброшено"
+        noticeTimer.restart()
+    }
+    Component.onCompleted: pageZoom = Math.max(1.15, Math.min(2.4, preferences.savedZoom))
+    Timer {
+        id: noticeTimer
+        interval: 2000
+        onTriggered: notice.text = ""
+    }
     WebEngineProfile {
         id: recipeProfile
         storageName: "recipes"
         offTheRecord: false
     }
     header: ToolBar {
-        height: 56
-        Row {
-            anchors.verticalCenter: parent.verticalCenter
+        height: notice.text.length ? 172 : 144
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 4
+            spacing: 4
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 3
             ToolButton {
                 text: "←"
-                width: 48
-                height: 54
-                font.pixelSize: 26
+                Layout.preferredWidth: 50
+                Layout.preferredHeight: 64
+                font.pixelSize: 28
                 enabled: web.canGoBack
                 onClicked: web.goBack()
             }
             ToolButton {
                 text: "Каталог"
-                width: 100
-                height: 54
-                font.pixelSize: 20
+                Layout.fillWidth: true
+                Layout.preferredHeight: 64
+                font.pixelSize: 26
                 onClicked: web.url = Qt.resolvedUrl("site/index.html")
             }
             ToolButton {
                 text: "−"
-                width: 44
-                height: 54
-                font.pixelSize: 24
+                Layout.preferredWidth: 48
+                Layout.preferredHeight: 64
+                font.pixelSize: 28
                 enabled: app.pageZoom > 1.15
                 onClicked: app.pageZoom = Math.max(1.15, app.pageZoom - 0.25)
             }
             ToolButton {
                 text: Math.round(app.pageZoom * 100) + "%"
-                width: 65
-                height: 54
-                font.pixelSize: 18
-                onClicked: app.pageZoom = 1.65
+                Layout.preferredWidth: 72
+                Layout.preferredHeight: 64
+                font.pixelSize: 24
+                onClicked: app.pageZoom = app.defaultZoom
             }
             ToolButton {
                 text: "+"
-                width: 44
-                height: 54
-                font.pixelSize: 24
+                Layout.preferredWidth: 48
+                Layout.preferredHeight: 64
+                font.pixelSize: 28
                 enabled: app.pageZoom < 2.4
                 onClicked: app.pageZoom = Math.min(2.4, app.pageZoom + 0.25)
+            }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+                Button {
+                    id: saveButton
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    Layout.preferredHeight: 68
+                    padding: 3
+                    text: "Запомнить текущий"
+                    contentItem: Text {
+                        text: saveButton.text
+                        font.pixelSize: 22
+                        color: saveButton.palette.buttonText
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        wrapMode: Text.WordWrap
+                    }
+                    onClicked: app.saveZoom()
+                }
+                Button {
+                    id: resetButton
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    Layout.preferredHeight: 68
+                    padding: 3
+                    text: "Сбросить размер шрифта"
+                    contentItem: Text {
+                        text: resetButton.text
+                        font.pixelSize: 22
+                        color: resetButton.palette.buttonText
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        wrapMode: Text.WordWrap
+                    }
+                    onClicked: app.resetZoom()
+                }
+            }
+            Label {
+                id: notice
+                visible: text.length > 0
+                Layout.alignment: Qt.AlignHCenter
+                font.pixelSize: 18
             }
         }
     }

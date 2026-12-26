@@ -12,6 +12,8 @@ let activeDay=0;
 const selectedDays=new Set([0]);
 const bought=new Set();
 let printTarget=null;
+let printRequest=0;
+const printPhotos=new Map();
 const params=new URLSearchParams(location.search);
 let pending=recipes.find(r=>r.id===Number(params.get('add')));
 const find=id=>recipes.find(r=>r.id===Number(id));
@@ -239,15 +241,44 @@ function exportShopping(format){
      shoppingTitle+'</title><style>'+css+'</style><h1>'+shoppingTitle+'</h1>'+shoppingTable(shopping)+'</html>');
  }
 }
+function warmPrintPhotos(){
+ const sources=new Set(plan.flatMap(day=>day.items.map(it=>find(it.id).image)).filter(Boolean));
+ for(const src of printPhotos.keys())if(!sources.has(src))printPhotos.delete(src);
+ for(const src of sources){
+   if(printPhotos.has(src))continue;
+   const image=new Image();
+   image.src=src;
+   printPhotos.set(src,image);
+ }
+}
+function printDish(meal,recipe){
+ const label=ui.meals[meal];
+ if(!recipe)return '<section class="menu-meal-tile menu-meal-empty"><p class="menu-meal-label">'+label+
+   '</p><p>Блюдо не выбрано</p></section>';
+ const photo=recipe.image?'<img class="menu-dish-photo" src="'+ui.esc(recipe.image)+'" alt="">':'';
+ const nutrition=recipe.nutrition?.perPortion;
+ const facts=nutrition?'<p class="menu-dish-energy"><strong>'+fmt(nutrition[0])+' ккал</strong> на порцию'+
+   (recipe.nutrition.portionG?' · '+fmt(recipe.nutrition.portionG)+' г':'')+'</p>'+
+   '<p class="menu-dish-macros">Б '+fmt(nutrition[1])+' г · Ж '+fmt(nutrition[2])+' г · У '+fmt(nutrition[3])+' г</p>':'';
+ return '<section class="menu-meal-tile"><p class="menu-meal-label">'+label+'</p>'+photo+
+   '<div class="menu-dish-info"><h2>'+ui.esc(recipe.name)+'</h2>'+
+   (recipe.ingredients?'<p class="menu-dish-ingredients">'+ui.esc(recipe.ingredients)+'</p>':'')+facts+'</div></section>';
+}
 function daySheet(day,index){
  const meals=mealNames.filter((meal,i)=>i>0||$('meals').value==='3'||day.items.some(it=>it.meal===meal));
- const tiles=meals.map(meal=>{
-   const items=day.items.filter(it=>it.meal===meal);
-   return '<section class="menu-meal-tile"><h2>'+meal+'</h2>'+
-     (items.length?'<ul>'+items.map(it=>'<li>'+ui.esc(find(it.id).name)+'</li>').join('')+'</ul>':'<p>Блюда не выбраны.</p>')+'</section>';
+ const dishes=meals.map(meal=>day.items.filter(it=>it.meal===meal).map(it=>find(it.id)));
+ const pages=Math.max(1,...dishes.map(items=>items.length));
+ return Array.from({length:pages},(_,row)=>{
+   const tiles=meals.map((meal,col)=>{
+     const recipe=dishes[col][row];
+     return recipe||row===0?printDish(meal,recipe):'<div aria-hidden="true"></div>';
+   }).join('');
+   const pageNumber=pages>1?' · лист '+(row+1)+' из '+pages:'';
+   return '<article class="menu-sheet"><div class="menu-sheet-heading"><div><h1>Меню на день</h1><p>'+
+     ui.esc(dayLabel(day,index))+'</p></div><p>'+persons()+' чел.'+pageNumber+'</p></div>'+
+     '<div class="menu-meal-tiles" style="--meal-columns:'+meals.length+'">'+tiles+'</div>'+
+     (row===pages-1?dailySummary(day.items):'')+'</article>';
  }).join('');
- return '<article class="menu-sheet"><h1>'+ui.esc(dayLabel(day,index))+'</h1><p>Меню на '+persons()+' чел.</p>'+
-   '<div class="menu-meal-tiles" style="--meal-columns:'+meals.length+'">'+tiles+'</div>'+dailySummary(day.items)+'</article>';
 }
 function preparePrint(target){
  const shopping=target==='shopping';
@@ -257,9 +288,15 @@ function preparePrint(target){
  $('menuPageSize').textContent='@page { size: A4 '+(shopping?'portrait':'landscape')+'; margin: 12mm; }';
  document.body.classList.add('menu-printing');
 }
-function printDocument(target){
+async function printDocument(target){
+ const request=++printRequest;
  printTarget=target;
  preparePrint(target);
+ if(target==='menu'){
+   const photos=[...$('menuPrint').querySelectorAll('.menu-dish-photo')];
+   await Promise.allSettled(photos.map(photo=>photo.decode()));
+   if(request!==printRequest)return;
+ }
  if(window.NativeRecipes)window.NativeRecipes.printMenu(target==='menu');
  else window.print();
 }
@@ -282,6 +319,7 @@ function renderDayMenu(day,index){
    dailySummary(day.items)+'</article>';
 }
 function render(){
+ warmPrintPhotos();
  const weight=RECIPES_MENU_CORE.portionsWeight(plan.flatMap(day=>day.items),find,persons());
  advice();renderDayControls();$('result').innerHTML=plan.length?'<h2>Меню на 7 дней · '+persons()+' чел.</h2><p>Общий вес на всех (~): '+fmt(weight.grams)+' г'+(weight.missing?' · неполные данные':'')+'</p>'+renderDayMenu(plan[activeDay],activeDay):'<p>Выберите блюда в каталоге или создайте меню автоматически.</p>';
 document.querySelectorAll('[data-day]').forEach(el=>el.onchange=()=>{const r=find(el.value);if(!r||!allowed(r)){message('Блюдо не соответствует текущим ограничениям.');render();return;}plan[Number(el.dataset.day)].items[Number(el.dataset.item)].id=r.id;render();persist();});

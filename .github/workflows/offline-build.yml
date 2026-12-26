@@ -2,8 +2,12 @@ name: Автономные сборки
 on:
   workflow_dispatch:
   push:
+    branches: [main]
+    paths: ['version.json']
     tags:
       - 'v*'
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
@@ -46,3 +50,22 @@ jobs:
             dist/*.click
             dist/SHA256SUMS.txt
           if-no-files-found: error
+
+      - name: Publish release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $tag = python tools/release-manifest.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -ne $tag) {
+            throw "Tag does not match version.json"
+          }
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) { throw "Release already exists: $tag" }
+          $files = @(Get-ChildItem dist -File | Where-Object {
+            $_.Name -like "recipes-*" -or $_.Name -eq "SHA256SUMS.txt" -or $_.Name -eq "update.json"
+          } | ForEach-Object { $_.FullName })
+          gh release create $tag @files --target $env:GITHUB_SHA --title "Книга рецептов $tag" --notes "Автономные пакеты и контрольные суммы."
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

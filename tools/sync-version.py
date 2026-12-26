@@ -18,6 +18,8 @@ script = """(function(){
 })();
 """.replace("INFO", json.dumps(info, ensure_ascii=False, separators=(",", ":")))
 (root / "assets/build-info.js").write_text(script, encoding="utf8", newline="\n")
+(root / "ubuntu-touch/BuildInfo.js").write_text(
+    "var build = " + str(info["build"]) + ";\n", encoding="utf8", newline="\n")
 for folder in ("", "diets", "hot", "menu", "office", "recipe", "salads", "soups", "soups/chechevichnyj-sup", "sous-vide", "tourism"):
     page = root / folder / "index.html"
     text = page.read_text(encoding="utf8")

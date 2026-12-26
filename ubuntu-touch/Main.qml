@@ -3,6 +3,8 @@ import QtQuick.Controls 2.12
 import QtQuick.Layouts 1.12
 import Qt.labs.settings 1.0
 import QtWebEngine 1.10
+import "BuildInfo.js" as BuildInfo
+import "Sha256.js" as Hash
 
 ApplicationWindow {
     id: app
@@ -14,6 +16,152 @@ ApplicationWindow {
     readonly property int defaultFontSize: 16
     readonly property string siteRoot: Qt.resolvedUrl("site/").toString()
     property bool savedNotice: false
+    property string downloadedPath: ""
+    property string transferState: "idle"
+    property string transferMessage: ""
+    property var verificationRequest: null
+
+    function fileUrl(path) {
+        return path.indexOf("file:") === 0 ? path :
+               "file://" + path.split("/").map(encodeURIComponent).join("/")
+    }
+    function verificationFailed() {
+        verificationTimer.stop()
+        verificationRequest = null
+        downloadedPath = ""
+        transferState = "error"
+        transferMessage = "Проверка SHA-256 не пройдена. Пакет не будет открыт."
+        updateDialog.open()
+    }
+    function verifyPackage(path) {
+        transferMessage = "Проверяем SHA-256…"
+        var request = new XMLHttpRequest()
+        verificationRequest = request
+        request.onreadystatechange = function() {
+            if (request !== app.verificationRequest || request.readyState !== 4) return
+            verificationTimer.stop()
+            app.verificationRequest = null
+            try {
+                if ((request.status !== 0 && request.status !== 200) || !request.response ||
+                    request.response.byteLength === 0 || Hash.sha256(request.response) !== checker.checksum) {
+                    app.verificationFailed()
+                    return
+                }
+                app.downloadedPath = path
+                app.transferState = "ready"
+                app.transferMessage = "Пакет загружен и проверен по SHA-256. Откройте его для установки."
+                updateDialog.open()
+            } catch (e) { app.verificationFailed() }
+        }
+        try {
+            request.open("GET", fileUrl(path))
+            request.responseType = "arraybuffer"
+            verificationTimer.start()
+            request.send()
+        } catch (e) { verificationFailed() }
+    }
+
+    function startDownload() {
+        if (checker.phase !== "available" || transferState === "downloading") return
+        downloadedPath = ""
+        transferState = "downloading"
+        transferMessage = "Загружаем и проверяем пакет…"
+        downloader.download(checker.downloadUrl)
+    }
+    function openPackage() {
+        if (!downloadedPath) return
+        var url = fileUrl(downloadedPath)
+        if (!Qt.openUrlExternally(url))
+            transferMessage = "Не удалось открыть установщик. Откройте пакет в файловом менеджере: " + downloadedPath
+    }
+    UpdateChecker {
+        id: checker
+        installedBuild: BuildInfo.build
+        onFinished: updateDialog.open()
+    }
+    UpdateDownload {
+        id: downloader
+        onFinished: function(path) {
+            app.verifyPackage(path)
+        }
+        onErrorMessageChanged: {
+            if (errorMessage && app.transferState === "downloading") {
+                app.transferState = "error"
+                app.transferMessage = "Не удалось загрузить или проверить пакет. " + errorMessage
+                updateDialog.open()
+            }
+        }
+    }
+    Timer {
+        id: verificationTimer
+        interval: 30000
+        onTriggered: {
+            var request = app.verificationRequest
+            app.verificationRequest = null
+            if (request) request.abort()
+            app.verificationFailed()
+        }
+    }
+    Timer {
+        interval: 1200
+        running: true
+        repeat: false
+        onTriggered: checker.check()
+    }
+    Dialog {
+        id: updateDialog
+        parent: Overlay.overlay
+        x: Math.max(0, (app.width - width) / 2)
+        y: Math.max(0, (app.height - height) / 2)
+        width: Math.min(app.width - 24, 460)
+        modal: true
+        title: "Обновление книги"
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        contentItem: ColumnLayout {
+            spacing: 12
+            Label {
+                text: checker.stateText
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+                font.pixelSize: 20
+            }
+            Label {
+                visible: app.transferState !== "idle"
+                text: app.transferMessage
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+                font.pixelSize: 16
+            }
+            ProgressBar {
+                visible: app.transferState === "downloading"
+                value: downloader.progress / 100
+                Layout.fillWidth: true
+            }
+            Button {
+                visible: checker.phase === "available" && app.transferState !== "downloading" && app.transferState !== "ready"
+                text: "Обновить"
+                Layout.fillWidth: true
+                onClicked: app.startDownload()
+            }
+            Button {
+                visible: app.transferState === "ready"
+                text: "Открыть пакет"
+                Layout.fillWidth: true
+                onClicked: app.openPackage()
+            }
+            Button {
+                visible: checker.phase === "error" || checker.phase === "current"
+                text: "Проверить снова"
+                Layout.fillWidth: true
+                onClicked: checker.check()
+            }
+            Button {
+                text: "Закрыть"
+                Layout.fillWidth: true
+                onClicked: updateDialog.close()
+            }
+        }
+    }
 
     Settings {
         id: preferences
@@ -129,6 +277,21 @@ ApplicationWindow {
                 padding: 2
                 font.pixelSize: 38
                 onClicked: app.remember()
+            }
+            ToolButton {
+                text: "Обновления"
+                width: 250
+                height: 88
+                padding: 2
+                font.pixelSize: 36
+                onClicked: {
+                    updateDialog.open()
+                    if (app.transferState !== "downloading") {
+                        app.transferState = "idle"
+                        app.downloadedPath = ""
+                        checker.check()
+                    }
+                }
             }
             }
         }

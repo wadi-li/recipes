@@ -39,12 +39,20 @@ async function main(){
                     r.right-parseFloat(s.paddingRight)-parseFloat(s.borderRightWidth)];};
           const h=content(header),m=content(main);
           const intro=header.querySelector('.hero-subtitle');
-          return {h,m,wrap:intro?getComputedStyle(intro).whiteSpace:null};
+          const introRect=intro?intro.getBoundingClientRect():null;
+          return {h,m,wrap:intro?getComputedStyle(intro).whiteSpace:null,
+            intro:introRect?[introRect.left,introRect.right]:null,
+            hardBreaks:intro?intro.querySelectorAll('br').length:0};
         });
         if(bounds){
           assert.ok(Math.abs(bounds.h[0]-bounds.m[0])<=2 && Math.abs(bounds.h[1]-bounds.m[1])<=2,
             name+' header alignment '+route+': '+JSON.stringify(bounds));
-          if(bounds.wrap)assert.equal(bounds.wrap,'normal',name+' intro wrapping');
+          if(bounds.wrap){
+            assert.equal(bounds.wrap,'normal',name+' intro wrapping');
+            assert.equal(bounds.hardBreaks,0,name+' intro hard breaks');
+            assert.ok(Math.abs(bounds.intro[0]-bounds.h[0])<=2 &&
+              Math.abs(bounds.intro[1]-bounds.h[1])<=2,name+' intro width '+JSON.stringify(bounds));
+          }
         }
         const heading=page.locator('body > header h1').first();
         if(await heading.count()){

@@ -24,6 +24,15 @@ async function checkMenu(browser,base){
   await page.locator('#start').fill('2026-12-28');
   await page.locator('#generate').click();
   assert.equal(await page.locator('#dayButtons button').count(),7);
+  assert.match(await page.locator('[data-show-day="6"]').textContent(),/ВСК, 03\.01/);
+  await page.setViewportSize({width:1280,height:900});
+  const dayRows=await page.locator('#dayButtons button').evaluateAll(buttons=>new Set(buttons.map(b=>b.offsetTop)).size);
+  assert.equal(dayRows,1);
+  assert.equal(await page.locator('.day-meals').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),3);
+  assert.equal(await page.locator('.shopping-columns').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),2);
+  await page.setViewportSize({width:390,height:780});
+  assert.equal(await page.locator('.day-meals').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),1);
+  assert.equal(await page.locator('#dayButtons button').evaluateAll(buttons=>new Set(buttons.map(b=>b.offsetTop)).size),2);
   await page.locator('[data-show-day="6"]').click();
   assert.match(await page.locator('#result .day h3').textContent(),/7-й день.*3 января/);
   const categories=await page.locator('#shoppingContent .shopping-category').allTextContents();
@@ -57,6 +66,17 @@ async function checkMenu(browser,base){
     const url=new URL(await page.locator('#'+id).getAttribute('href'));
     assert.match(url.searchParams.get('text'),/Овощи\/фрукты\n•/);
   }
+  assert.match(await save('#shareTelegramMd'),/## Итого[\s\S]*Вода для приготовления/);
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator,'canShare',{value:()=>true});
+    Object.defineProperty(navigator,'share',{value:async({files})=>{
+      window.sharedMarkdown={name:files[0].name,text:await files[0].text()};
+    }});
+  });
+  await page.locator('#shareTelegramMd').click();
+  await page.waitForFunction(()=>window.sharedMarkdown);
+  assert.match(await page.evaluate(()=>window.sharedMarkdown.name),/\.md$/);
+  assert.match(await page.evaluate(()=>window.sharedMarkdown.text),/Вес покупок нетто/);
   await page.locator('#printShopping').click();
   assert.equal(await page.locator('#menuPrint table').count(),1);
   await page.pdf({preferCSSPageSize:true});
@@ -81,6 +101,19 @@ async function checkMenu(browser,base){
   await page.emulateMedia({media:'print'});
   const week=(await page.pdf({preferCSSPageSize:true})).toString('latin1');
   assert.equal([...week.matchAll(/\/Type\s*\/Page\b/g)].length,7);
+  await page.emulateMedia({media:'screen'});
+  const waterSample=await page.evaluate(()=>{
+    const recipe=RECIPES_DATA.find(r=>r.ingredientsStructured?.some(i=>i.ingredientId==='water'));
+    const scale=2/recipe.yieldServings;
+    const grams=recipe.ingredientsStructured.filter(i=>i.ingredientId!=='water'&&i.unit==='г').reduce((sum,i)=>sum+i.amount*scale,0);
+    const water=recipe.ingredientsStructured.filter(i=>i.ingredientId==='water').reduce((sum,i)=>sum+i.amount*scale,0);
+    const totals=[new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1}).format(grams)+' г',new Intl.NumberFormat('ru-RU',{maximumFractionDigits:water<1000?1:2}).format(water<1000?water:water/1000)+(water<1000?' мл':' л')];
+    return {id:recipe.id,totals};
+  });
+  const sample={...original,people:2,plan:original.plan.map((day,i)=>({...day,items:i===0?[{id:waterSample.id,meal:'обед'}]:[]}))};
+  await page.locator('#menuFile').setInputFiles({name:'sample.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sample))});
+  await page.locator('#shoppingContent .shopping-totals dd').first().waitFor();
+  await page.waitForFunction(totals=>[...document.querySelectorAll('#shoppingContent .shopping-totals dd')].map(el=>el.textContent).join('|')===totals.join('|'),waterSample.totals);
   assert.deepEqual(errors,[]);
   await page.close();
   console.log('Меню, покупки и печать — OK');

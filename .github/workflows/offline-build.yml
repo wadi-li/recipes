@@ -6,6 +6,8 @@ on:
     paths: ['version.json', '.github/workflows/offline-build.yml']
     tags:
       - 'v*'
+env:
+  PYTHONUTF8: '1'
 permissions:
   contents: write
 jobs:

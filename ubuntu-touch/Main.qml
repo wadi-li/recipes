@@ -59,78 +59,77 @@ ApplicationWindow {
         offTheRecord: false
     }
     header: ToolBar {
-        height: 66
-        RowLayout {
+        height: 102
+        Flickable {
             anchors.fill: parent
-            anchors.margins: 3
-            spacing: 2
+            anchors.margins: 4
+            anchors.bottomMargin: 10
+            clip: true
+            contentWidth: toolbarRow.width
+            contentHeight: height
+            flickableDirection: Flickable.HorizontalFlick
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.horizontal: ScrollBar { policy: ScrollBar.AsNeeded }
+            Row {
+                id: toolbarRow
+                spacing: 4
+                anchors.verticalCenter: parent.verticalCenter
             ToolButton {
                 text: "←"
                 Accessible.name: "Назад"
-                Layout.fillWidth: true
-                Layout.preferredWidth: 42
-                Layout.minimumWidth: 0
-                Layout.fillHeight: true
-                padding: 1
-                font.pixelSize: 25
+                width: 68
+                height: 88
+                padding: 2
+                font.pixelSize: 50
                 enabled: web.canGoBack
                 onClicked: web.goBack()
             }
             ToolButton {
                 text: "Каталог"
-                Layout.fillWidth: true
-                Layout.preferredWidth: 80
-                Layout.minimumWidth: 0
-                Layout.fillHeight: true
-                padding: 1
-                font.pixelSize: 20
+                width: 180
+                height: 88
+                padding: 2
+                font.pixelSize: 40
                 onClicked: web.url = Qt.resolvedUrl("site/index.html")
             }
             ToolButton {
                 text: "−"
                 Accessible.name: "Уменьшить шрифт"
-                Layout.fillWidth: true
-                Layout.preferredWidth: 38
-                Layout.minimumWidth: 0
-                Layout.fillHeight: true
-                padding: 1
-                font.pixelSize: 25
+                width: 68
+                height: 88
+                padding: 2
+                font.pixelSize: 50
                 enabled: app.fontSize > 12
                 onClicked: app.changeSize(-1)
             }
             ToolButton {
                 text: String(app.fontSize)
                 Accessible.name: "Размер шрифта " + app.fontSize + ". Нажмите для сброса."
-                Layout.fillWidth: true
-                Layout.preferredWidth: 38
-                Layout.minimumWidth: 0
-                Layout.fillHeight: true
-                padding: 1
-                font.pixelSize: 21
+                width: 80
+                height: 88
+                padding: 2
+                font.pixelSize: 42
                 onClicked: app.fontSize = app.defaultFontSize
             }
             ToolButton {
                 text: "+"
                 Accessible.name: "Увеличить шрифт"
-                Layout.fillWidth: true
-                Layout.preferredWidth: 38
-                Layout.minimumWidth: 0
-                Layout.fillHeight: true
-                padding: 1
-                font.pixelSize: 25
+                width: 68
+                height: 88
+                padding: 2
+                font.pixelSize: 50
                 enabled: app.fontSize < 32
                 onClicked: app.changeSize(1)
             }
             ToolButton {
                 text: app.savedNotice ? "Готово" : "Запомнить"
                 Accessible.name: "Запомнить размер и открытый рецепт"
-                Layout.fillWidth: true
-                Layout.preferredWidth: 105
-                Layout.minimumWidth: 0
-                Layout.fillHeight: true
-                padding: 1
-                font.pixelSize: 19
+                width: 235
+                height: 88
+                padding: 2
+                font.pixelSize: 38
                 onClicked: app.remember()
+            }
             }
         }
     }

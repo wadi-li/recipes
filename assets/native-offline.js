@@ -16,6 +16,6 @@
     const blob=a&&blobs.get(a.href);
     if(!blob)return;
     event.preventDefault();
-    blob.text().then(text=>NativeRecipes.saveCsv(text));
+    blob.text().then(text=>NativeRecipes.saveFile(text,a.download));
   },true);
 })();

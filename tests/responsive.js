@@ -86,6 +86,7 @@ async function checkMenu(browser,base){
   assert.equal(await page.locator('#menuPrint .menu-meal-tile').count(),6);
   assert.equal(await page.locator('#menuPrint .menu-dish-photo').count(),6);
   assert.equal(await page.locator('#menuPrint .menu-dish-info h2').count(),6);
+  assert.deepEqual(await page.locator('#menuPrint .menu-dish-preparation h3').allTextContents(),Array(6).fill('Приготовление'));
   await page.waitForFunction(()=>[...document.querySelectorAll('#menuPrint .menu-dish-photo')].every(photo=>photo.complete&&photo.naturalWidth>0));
   await page.emulateMedia({media:'print'});
   assert.equal(await page.locator('.wadi-support').isVisible(),false);

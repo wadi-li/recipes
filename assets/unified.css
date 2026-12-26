@@ -16,7 +16,7 @@ html{scroll-behavior:smooth}
 #recipeSearchFilters input{min-height:44px}
 @media print{.build-info{display:none}}
 body{background:var(--page);color:var(--text);overflow-wrap:break-word;font-stretch:normal}
-.hero .hero-subtitle{font-size:inherit;white-space:normal;width:auto;max-width:85ch;line-height:1.6;letter-spacing:normal}
+.hero .hero-subtitle{font-size:inherit;line-height:1.6;letter-spacing:normal}
 body>header,body>main,body>section{min-width:0}
 body>header{
   background:linear-gradient(115deg,#fff4e2,#f1e5d5);
@@ -102,7 +102,7 @@ body>header nav,body.recipe-page>header .recipe-header-inner nav{
   justify-content:center
 }
 body>header .recipe-header-inner{width:100%;max-width:none;margin-inline:auto}
-body>header p,body>header .hero-subtitle{
+body>header p,body>header.hero .hero-subtitle{
   width:100%;max-width:100%;margin-inline:auto;
   white-space:normal;overflow-wrap:break-word
 }

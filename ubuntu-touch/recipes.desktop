@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=❧ Книга рецептов ❧
-Exec=qmlscene Main.qml
+Exec=env QML_XHR_ALLOW_FILE_READ=1 qmlscene Main.qml
 Icon=app-icon.svg
 Terminal=false
 Type=Application

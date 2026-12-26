@@ -1,5 +1,6 @@
 plugins { id 'com.android.application' }
 def releaseInfo = new groovy.json.JsonSlurper().parse(file("../../version.json"))
+def publishKey = System.getenv("RECIPES_ANDROID_KEYSTORE")
 android {
     namespace "org.wadili.recipes"
     compileSdk 35
@@ -11,6 +12,20 @@ android {
         versionName releaseInfo.version
     }
     sourceSets.main.assets.srcDirs = ["$buildDir/generated/offline"]
+    if (publishKey) {
+        signingConfigs {
+            published {
+                storeFile file(publishKey)
+                storeType "PKCS12"
+                storePassword System.getenv("RECIPES_ANDROID_KEYSTORE_PASSWORD")
+                keyAlias "recipes"
+                keyPassword System.getenv("RECIPES_ANDROID_KEYSTORE_PASSWORD")
+            }
+        }
+        buildTypes {
+            debug { signingConfig signingConfigs.published }
+        }
+    }
 }
 def stageSite = tasks.register("stageSite", Exec) {
     workingDir rootProject.projectDir.parentFile

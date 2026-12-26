@@ -5,7 +5,8 @@ const recipes=window.RECIPES_DATA;
 const db=window.RECIPES_INGREDIENTS;
 const ui=window.RECIPES_UI;
 const $=id=>document.getElementById(id);
-const mealNames=['завтрак','обед','ужин'];
+const {mealNames,mealsFor,matchesMeal}=RECIPES_MENU_CORE;
+const configuredMeals=()=>mealsFor($('meals').value);
 const labels=['веганское','вегетарианское','диетическая','диабетическая','безглютеновая','бессолевая','низкоуглеводная'];
 let plan=[];
 let activeDay=0;
@@ -52,7 +53,7 @@ function loadMenu(v){
  if(v.plan.some(day=>day.items.some(it=>!it||!find(it.id))))return false;
  $('start').value=start.value;
  $('people').value=Math.min(20,Math.max(1,Math.floor(Number(v.people))||1));
- $('meals').value=String(v.meals)==='2'?'2':'3';
+ $('meals').value=String(mealsFor(String(v.meals)).length);
  $('exclude').value=typeof v.exclude==='string'?v.exclude:'';
  document.querySelectorAll('#diets input').forEach(x=>x.checked=Array.isArray(v.diets)&&v.diets.includes(x.value));
  plan=emptyWeek().map((day,i)=>({...day,items:v.plan[i].items.map(it=>({
@@ -76,8 +77,9 @@ function resetMenuSelection(){
 function matches(r,ds){return ds.every(d=>d==='веганское'?r.diet===d:d==='вегетарианское'?['веганское','вегетарианское'].includes(r.diet):d==='диетическая'?(r.tags.includes(d)||r.cal==='низкая'):r.tags.includes(d));}
 function allowed(r){const ex=$('exclude').value.toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);return matches(r,chosen())&&!ex.some(x=>(r.name+' '+r.ingredients+' '+r.formula).toLowerCase().includes(x));}
 function advice(){const ds=chosen();$('advice').textContent=ds.length?'Выбраны ограничения: '+ds.join(', ')+'. Они применяются при автоматическом подборе и ручном добавлении. Метки не заменяют индивидуальный подбор питания.':'Без специальных ограничений. Можно создать меню автоматически или наполнить его кнопкой «Выбор» в каталоге.';}
-function create(){if(!$('start').value)return message('Укажите дату начала недели.');const meals=$('meals').value==='2'?mealNames.slice(1):mealNames;
-const pools=Object.fromEntries(meals.map(m=>[m,recipes.filter(r=>r.ingredientsStructured&&r.meal.includes(m)&&allowed(r))]));
+function create(){if(!$('start').value)return message('Укажите дату начала недели.');const meals=configuredMeals();
+const candidates=recipes.filter(r=>r.ingredientsStructured&&allowed(r));
+const pools=Object.fromEntries(meals.map(m=>[m,candidates.filter(r=>matchesMeal(r,m))]));
 const missing=meals.filter(m=>!pools[m].length);if(missing.length)return message('Недостаточно подходящих блюд для: '+missing.join(', ')+'. Измените ограничения. Текущее меню сохранено.');
 if(plan.some(d=>d.items.length)&&!confirm('Создать новое меню вместо текущего? Выбранные ранее блюда будут заменены.'))return;
 plan=RECIPES_MENU_CORE.createPlan(emptyWeek(),meals,pools);resetMenuSelection();render();persist();message('Меню создано; список закупок пересчитан.');}
@@ -252,7 +254,7 @@ function warmPrintPhotos(){
  }
 }
 function printDish(meal,recipe){
- const label=ui.meals[meal];
+ const label=meal.charAt(0).toUpperCase()+meal.slice(1);
  if(!recipe)return '<section class="menu-meal-tile menu-meal-empty"><p class="menu-meal-label">'+label+
    '</p><p>Блюдо не выбрано</p></section>';
  const photo=recipe.image?'<img class="menu-dish-photo" src="'+ui.esc(recipe.image)+'" alt="">':'';
@@ -276,7 +278,7 @@ function printDish(meal,recipe){
    preparation+facts+'</div></section>';
 }
 function daySheet(day,index){
- const meals=mealNames.filter((meal,i)=>i>0||$('meals').value==='3'||day.items.some(it=>it.meal===meal));
+ const meals=mealNames.filter(meal=>configuredMeals().includes(meal)||day.items.some(it=>it.meal===meal));
  const dishes=meals.map(meal=>day.items.filter(it=>it.meal===meal).map(it=>find(it.id)));
  const pages=Math.max(1,...dishes.map(items=>items.length));
  return Array.from({length:pages},(_,row)=>{
@@ -287,7 +289,7 @@ function daySheet(day,index){
    const pageNumber=pages>1?' · лист '+(row+1)+' из '+pages:'';
    return '<article class="menu-sheet"><div class="menu-sheet-heading"><div><h1>Меню на день</h1><p>'+
      ui.esc(dayLabel(day,index))+'</p></div><p>'+persons()+' чел.'+pageNumber+'</p></div>'+
-     '<div class="menu-meal-tiles" style="--meal-columns:'+meals.length+'">'+tiles+'</div>'+
+     '<div class="menu-meal-tiles'+(meals.length>3?' menu-meal-tiles-compact':'')+'" style="--meal-columns:'+(meals.length===4?2:Math.min(meals.length,3))+'">'+tiles+'</div>'+
      (row===pages-1?dailySummary(day.items):'')+'</article>';
  }).join('');
 }
@@ -326,7 +328,7 @@ function renderDayMenu(day,index){
    return '<section class="menu-meal"><h4>'+meal+'</h4>'+dishes+'</section>';
  }).filter(Boolean);
  return '<article class="day"><h3>'+ui.esc(dayLabel(day,index))+'</h3>'+
-   (meals.length?'<div class="day-meals" style="--meal-count:'+meals.length+'">'+meals.join('')+'</div>':'<p class="muted">Блюда ещё не выбраны.</p>')+
+   (meals.length?'<div class="day-meals" style="--meal-count:'+Math.min(meals.length,3)+'">'+meals.join('')+'</div>':'<p class="muted">Блюда ещё не выбраны.</p>')+
    dailySummary(day.items)+'</article>';
 }
 function render(){
@@ -336,6 +338,9 @@ function render(){
 document.querySelectorAll('[data-day]').forEach(el=>el.onchange=()=>{const r=find(el.value);if(!r||!allowed(r)){message('Блюдо не соответствует текущим ограничениям.');render();return;}plan[Number(el.dataset.day)].items[Number(el.dataset.item)].id=r.id;render();persist();});
 document.querySelectorAll('[data-remove-day]').forEach(el=>el.onclick=()=>{plan[Number(el.dataset.removeDay)].items.splice(Number(el.dataset.removeItem),1);render();persist();message('Блюдо и его ингредиенты удалены из меню и закупок.');});renderShopping();renderPicker();}
 function renderPicker(){if(!pending)return;$('selectionPanel').hidden=false;$('selectedName').textContent=pending.name;
+const meals=configuredMeals(),previousMeal=$('selectionMeal').value;
+$('selectionMeal').innerHTML=meals.map(m=>'<option>'+m+'</option>').join('');
+$('selectionMeal').value=meals.includes(previousMeal)?previousMeal:(meals.find(m=>matchesMeal(pending,m))||meals[0]);
 const old=$('selectionDay').value;const days=plan.length?plan:emptyWeek();$('selectionDay').innerHTML=days.map((day,i)=>'<option value="'+i+'">'+ui.esc(day.date)+'</option>').join('');if(old)$('selectionDay').value=old;
 $('selectionNote').textContent=pending.ingredientsStructured?'Будет добавлено по одной порции на каждого человека. Одинаковые продукты суммируются в списке закупок. Другие блюда останутся в меню.':'У этого рецепта нет точной граммовки. Он появится в меню, а в закупках будет напоминание добавить продукты вручную.';}
 function addSelected(){if(!pending)return;if(!allowed(pending))return message('Блюдо не соответствует выбранным ограничениям или содержит исключённые продукты. Измените настройки перед добавлением.');if(!$('start').value)return message('Укажите дату начала недели.');if(!plan.length)plan=emptyWeek();const d=Number($('selectionDay').value),meal=$('selectionMeal').value;if(!Number.isInteger(d)||d<0||d>6||!mealNames.includes(meal))return;
@@ -359,7 +364,7 @@ $('start').addEventListener('change',()=>{
  if(plan.length){plan=emptyWeek().map((day,i)=>({...day,items:plan[i].items}));render();persist();}
  else renderPicker();
 });
-$('meals').addEventListener('change',()=>{if(plan.length)persist();});
+$('meals').addEventListener('change',()=>{renderPicker();if(plan.length)persist();});
 $('exportMenu').onclick=()=>{
  if(!plan.length)return message('Сначала создайте меню.');
  download('menu-'+$('start').value+'.json','application/json',JSON.stringify(menuData(),null,2)+'\n');
@@ -411,5 +416,5 @@ window.addEventListener('afterprint',()=>{
  $('menuPageSize').textContent='';
 });
 $('addSelected').onclick=addSelected;
-restore();$('selectionMeal').innerHTML=mealNames.map(m=>'<option>'+m+'</option>').join('');if(pending)$('selectionMeal').value=pending.meal[0]||'обед';render();if(params.has('add')&&!pending)message('Выбранный рецепт не найден.');
+restore();render();if(params.has('add')&&!pending)message('Выбранный рецепт не найден.');
 })();

@@ -38,7 +38,26 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm run test:responsive
       - name: APK
-        run: .\android\gradlew.bat -p android assembleDebug --console=plain
+        env:
+          RECIPES_ANDROID_KEYSTORE_BASE64: ${{ secrets.RECIPES_ANDROID_KEYSTORE_BASE64 }}
+          RECIPES_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.RECIPES_ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          $keyPath = Join-Path $env:RUNNER_TEMP "recipes-android.p12"
+          try {
+            if ($env:RECIPES_ANDROID_KEYSTORE_BASE64 -and $env:RECIPES_ANDROID_KEYSTORE_PASSWORD) {
+              [IO.File]::WriteAllBytes($keyPath, [Convert]::FromBase64String($env:RECIPES_ANDROID_KEYSTORE_BASE64))
+              $env:RECIPES_ANDROID_KEYSTORE = $keyPath
+            } elseif ($env:RECIPES_ANDROID_KEYSTORE_BASE64 -or $env:RECIPES_ANDROID_KEYSTORE_PASSWORD) {
+              throw "Both Android signing secrets must be configured together"
+            } else {
+              Write-Warning "APK uses a temporary debug certificate. Configure a persistent signing key for in-place updates."
+            }
+            Remove-Item Env:RECIPES_ANDROID_KEYSTORE_BASE64 -ErrorAction SilentlyContinue
+            .\android\gradlew.bat -p android assembleDebug --console=plain
+            if ($LASTEXITCODE -ne 0) { throw "APK build failed" }
+          } finally {
+            if (Test-Path -LiteralPath $keyPath) { Remove-Item -LiteralPath $keyPath -Force }
+          }
       - name: Packages
         run: |
           python tools/build-packages.py --csc "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" --apk android/app/build/outputs/apk/debug/app-debug.apk

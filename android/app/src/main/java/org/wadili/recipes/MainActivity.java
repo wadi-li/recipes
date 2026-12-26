@@ -27,9 +27,13 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private static final String HOST = "recipes.local";
     private WebView web;
+    private GitHubUpdates updates;
     private String pendingFile;
     private ValueCallback<Uri[]> fileChooser;
     private final class OfflineActions {
+        @JavascriptInterface public void checkUpdates() {
+            runOnUiThread(() -> updates.check(true));
+        }
         @JavascriptInterface public void printPage() {
             printDocument(null);
         }
@@ -88,6 +92,7 @@ public class MainActivity extends Activity {
     }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        updates = new GitHubUpdates(this);
         web = new WebView(this);
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -141,6 +146,7 @@ public class MainActivity extends Activity {
         });
         setContentView(web);
         if (state == null || web.restoreState(state) == null) web.loadUrl("https://" + HOST + "/index.html");
+        if (state == null) updates.checkOnLaunch();
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);

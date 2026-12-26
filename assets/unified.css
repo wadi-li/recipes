@@ -3,20 +3,41 @@
   --line:#e8d9c8;--soft:#f3e5d5;--secondary:#71645a;
 }
 html{scroll-behavior:smooth}
-body{background:var(--page);color:var(--text);overflow-wrap:break-word}
+.build-info{text-align:center;padding:12px;color:var(--secondary);font-size:.8rem}
+#recipeSearchFilters label,
+#recipeSearchFilters input,
+#recipeSearchFilters select,
+#recipeSearchFilters option{
+  font-family:inherit;
+  font-size:1rem;
+  line-height:1.5;
+}
+#recipeSearchFilters select,
+#recipeSearchFilters input{min-height:44px}
+@media print{.build-info{display:none}}
+body{background:var(--page);color:var(--text);overflow-wrap:break-word;font-stretch:normal}
+.hero .hero-subtitle{font-size:inherit;white-space:normal;width:auto;max-width:85ch;line-height:1.6;letter-spacing:normal}
 body>header,body>main,body>section{min-width:0}
 body>header{
-  background:linear-gradient(115deg,#813d27,#ad5735);
-  color:#fff9f0;padding:clamp(20px,3vw,42px) max(16px,calc((100vw - 1200px)/2));
+  background:linear-gradient(115deg,#fff4e2,#f1e5d5);
+  color:#171717;padding:clamp(20px,3vw,42px) max(16px,calc((100vw - 1200px)/2));
 }
-body>header h1,body>header h2,body>header p,body>header small{color:inherit!important}
-body>header h1{font-size:clamp(1.65rem,3.5vw,3.1rem);line-height:1.12;margin:.35em 0}
-body>header p{font-size:clamp(.9rem,1.2vw,1.05rem);max-width:78ch}
+body>header.hero{
+  background-image:linear-gradient(90deg,rgba(255,248,235,.96),rgba(255,248,235,.88)),url("./img/hero.webp");
+  background-position:center;
+  background-size:cover;
+}
+body>header h1,body>header h2,body>header p,body>header small{
+  color:#171717!important;
+  font-weight:400!important;
+}
+body>header h1{line-height:1.12;margin:.35em 0}
+body>header p{max-width:78ch}
 body>header nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 body>header nav a,.recipe-actions a,.sv-actions a,.sv-actions button{
   border-radius:10px;white-space:normal;line-height:1.35;
 }
-body>header nav a{background:var(--surface);color:var(--text);border:1px solid var(--line);padding:8px 12px;text-decoration:none}
+body>header nav a{background:var(--surface);color:#171717;border:1px solid var(--line);padding:8px 12px;text-decoration:none;font-weight:400}
 body>main{width:min(100%,1240px);margin-inline:auto;padding:clamp(14px,2.5vw,30px)}
 .cards,#grid{
   grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch
@@ -28,20 +49,26 @@ body>main{width:min(100%,1240px);margin-inline:auto;padding:clamp(14px,2.5vw,30p
 }
 .card img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:var(--soft)}
 .card .inside,.card .body{display:flex;flex:1;min-width:0;flex-direction:column;padding:clamp(14px,1.6vw,22px)}
-.card h2,.card h3{color:var(--text);font-size:clamp(1.1rem,1.6vw,1.4rem);line-height:1.25;margin:.35em 0}
+.card h2,.card h3{color:var(--text);line-height:1.25;margin:.35em 0}
 .card .recipe-actions,.card .sv-actions{margin-top:auto;padding-top:10px}
-.recipe-actions a{font-size:.85rem!important;padding:8px 12px!important;min-height:34px!important}
+.recipe-actions a{font-size:inherit!important;padding:8px 12px!important;min-height:34px!important}
 .recipe-categories .tag,.pill{background:var(--soft);color:#603d2b;border-radius:12px;font-size:.75rem;font-weight:600}
 .nutr{background:#f7eee1;color:var(--text)}
 .card details,.card details .muted,.storage-note,.storage-note p{font-size:.82rem;line-height:1.45;color:var(--secondary)}
-.recipe-page>main,.sv-detail-layout{width:min(100%,1000px);max-width:1000px;margin-inline:auto}
+.recipe-page>main,.sv-detail-layout{width:min(100%,72rem);max-width:72rem;margin-inline:auto}
 .sv-detail-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
 .sv-detail-layout .card img{aspect-ratio:4/3}
 .sv-detail-layout .panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px}
 .sv-detail-layout h2,.sv-detail-layout h3{color:var(--text)}
 .sv-detail-layout .storage-note{grid-column:1/-1}
-.sv-detail-layout .stats{color:var(--accent);font-size:1.2rem;flex-wrap:wrap}
-.sv-detail-layout .sv-actions a,.sv-detail-layout .sv-actions button{font-size:.9rem}
+.sv-detail-layout .stats{color:var(--accent);flex-wrap:wrap}
+.sv-detail-layout .sv-actions a,.sv-detail-layout .sv-actions button{font-size:inherit}
+@media(min-width:1001px){
+  .sv-detail-layout{display:block!important}
+  .sv-detail-layout>.card,.sv-detail-layout>.panel{width:100%;margin:0 0 18px}
+  .sv-detail-layout .card img{aspect-ratio:auto;height:380px}
+  body.recipe-page>main{max-width:72rem}
+}
 @media(min-width:1200px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* Телефон, включая альбомную ориентацию с небольшой высотой. */
 @media(max-width:600px),(max-height:500px) and (max-width:1000px){

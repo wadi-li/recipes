@@ -31,6 +31,19 @@ async function main(){
         await page.goto(base+route);
         const size=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:document.documentElement.clientWidth}));
         assert.ok(size.scroll<=size.width+1,name+' overflow '+route+': '+JSON.stringify(size));
+        const heading=page.locator('body > header h1').first();
+        if(await heading.count()){
+          const style=await heading.evaluate(el=>({color:getComputedStyle(el).color,weight:getComputedStyle(el).fontWeight}));
+          assert.equal(style.color,'rgb(23, 23, 23)',name+' header color '+route);
+          assert.equal(style.weight,'400',name+' header weight '+route);
+        }
+        if(route==='/index.html'){
+          const fonts=await page.evaluate(()=>[
+            '#recipeSearchFilters label','#recipeSearchFilters select',
+            '#recipeSearchFilters option','#dietButtons button'
+          ].map(selector=>getComputedStyle(document.querySelector(selector)).fontSize));
+          assert.ok(fonts.every(size=>size===fonts[3]),name+' search fonts: '+fonts.join(', '));
+        }
         if(route==='/sous-vide/index.html'){
           await page.locator('.card').first().waitFor();
           const tracks=await page.locator('#grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);

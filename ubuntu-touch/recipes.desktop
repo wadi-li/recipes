@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=❧ Книга рецептов ❧
+Exec=qmlscene Main.qml
+Icon=app-icon.svg
+Terminal=false
+Type=Application
+X-Lomiri-Touch=true

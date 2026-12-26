@@ -31,7 +31,16 @@
     }
     return {total,missing};
   }
-  const api={createPlan,dailyNutrition};
+  function portionsWeight(items,find,people=1){
+    let grams=0,missing=0;
+    for(const item of items){
+      const weight=find(item.id)?.nutrition?.portionG;
+      if(!Number.isFinite(weight)||weight<=0){missing++;continue;}
+      grams+=weight*people;
+    }
+    return {grams,missing};
+  }
+  const api={createPlan,dailyNutrition,portionsWeight};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.RECIPES_MENU_CORE=api;
 })(globalThis);

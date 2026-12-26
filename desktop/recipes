@@ -1,0 +1,2 @@
+#!/bin/sh
+exec xdg-open /opt/recipes/site/index.html
